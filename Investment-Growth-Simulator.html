@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Investment Growth Projection</title>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-color: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent: #2563eb;
+      --accent-light: rgba(37, 99, 235, 0.12);
+      --accent-secondary: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .widget-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+      max-width: 900px;
+      width: 100%;
+      padding: 28px;
+    }
+
+    .widget-header {
+      margin-bottom: 24px;
+    }
+
+    .widget-header h2 {
+      font-size: 1.5rem;
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .widget-header p {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .summary-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .summary-card.highlight {
+      background: var(--accent-light);
+      border-color: rgba(37, 99, 235, 0.3);
+    }
+
+    .summary-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .summary-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .summary-card.highlight .summary-value {
+      color: var(--accent);
+    }
+
+    /* Main Layout: Sliders + Chart */
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 768px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .controls-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .controls-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 18px;
+    }
+
+    .control-group {
+      margin-bottom: 20px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .control-header label {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .control-header span {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: #ffffff;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 5px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .chart-panel {
+      position: relative;
+      height: 350px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="widget-container">
+    <div class="widget-header">
+      <h2>Investment Growth Projection</h2>
+      <p>Model your long-term wealth accumulation using compound interest.</p>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-label">Total Contributions</div>
+        <div class="summary-value" id="summary-contributions">$101,000</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Total Compound Gains</div>
+        <div class="summary-value" id="summary-gains">$195,976</div>
+      </div>
+      <div class="summary-card highlight">
+        <div class="summary-label">Projected Final Value</div>
+        <div class="summary-value" id="summary-total">$296,976</div>
+      </div>
+    </div>
+
+    <!-- Interactive Controls & Chart -->
+    <div class="main-content">
+      <div class="controls-panel">
+        <div class="controls-title">Adjust Assumptions</div>
+
+        <!-- Starting Amount -->
+        <div class="control-group">
+          <div class="control-header">
+            <label for="initial">Starting amount</label>
+            <span id="initial-val">$5,000</span>
+          </div>
+          <input type="range" id="initial" min="0" max="100000" step="500" value="5000" />
+        </div>
+
+        <!-- Monthly Contribution -->
+        <div class="control-group">
+          <div class="control-header">
+            <label for="monthly">Monthly contribution</label>
+            <span id="monthly-val">$400</span>
+          </div>
+          <input type="range" id="monthly" min="0" max="3000" step="50" value="400" />
+        </div>
+
+        <!-- Annual Return -->
+        <div class="control-group">
+          <div class="control-header">
+            <label for="rate">Annual return (%)</label>
+            <span id="rate-val">9.0%</span>
+          </div>
+          <input type="range" id="rate" min="0" max="20" step="0.5" value="9" />
+        </div>
+
+        <!-- Time Horizon -->
+        <div class="control-group">
+          <div class="control-header">
+            <label for="years">Time horizon</label>
+            <span id="years-val">20 yrs</span>
+          </div>
+          <input type="range" id="years" min="1" max="40" step="1" value="20" />
+        </div>
+      </div>
+
+      <!-- Canvas for Chart.js -->
+      <div class="chart-panel">
+        <canvas id="growthChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // DOM Elements
+    const initialInput = document.getElementById('initial');
+    const monthlyInput = document.getElementById('monthly');
+    const rateInput = document.getElementById('rate');
+    const yearsInput = document.getElementById('years');
+
+    const initialVal = document.getElementById('initial-val');
+    const monthlyVal = document.getElementById('monthly-val');
+    const rateVal = document.getElementById('rate-val');
+    const yearsVal = document.getElementById('years-val');
+
+    const summaryContributions = document.getElementById('summary-contributions');
+    const summaryGains = document.getElementById('summary-gains');
+    const summaryTotal = document.getElementById('summary-total');
+
+    // Currency Formatter
+    const currencyFormatter = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 0
+    });
+
+    // Initialize Chart.js
+    const ctx = document.getElementById('growthChart').getContext('2d');
+    const growthChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Total Portfolio Value',
+            data: [],
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.12)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 0,
+            pointHoverRadius: 5
+          },
+          {
+            label: 'Total Principal Invested',
+            data: [],
+            borderColor: '#94a3b8',
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            borderDash: [5, 5],
+            fill: false,
+            tension: 0.1,
+            pointRadius: 0,
+            pointHoverRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: {
+              usePointStyle: true,
+              boxWidth: 8,
+              font: { size: 12 }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return `${context.dataset.label}: ${currencyFormatter.format(context.parsed.y)}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            title: {
+              display: true,
+              text: 'Years',
+              color: '#64748b',
+              font: { size: 12, weight: '600' }
+            }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: '#f1f5f9' },
+            ticks: {
+              callback: function(value) {
+                if (value >= 1000000) return '$' + (value / 1000000).toFixed(1) + 'M';
+                if (value >= 1000) return '$' + (value / 1000).toFixed(0) + 'k';
+                return '$' + value;
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // Calculation & Update Function
+    function updateSimulation() {
+      const initial = parseFloat(initialInput.value);
+      const monthly = parseFloat(monthlyInput.value);
+      const rate = parseFloat(rateInput.value);
+      const years = parseInt(yearsInput.value, 10);
+
+      // Update slider display labels
+      initialVal.textContent = currencyFormatter.format(initial);
+      monthlyVal.textContent = currencyFormatter.format(monthly);
+      rateVal.textContent = rate.toFixed(1) + '%';
+      yearsVal.textContent = years + (years === 1 ? ' yr' : ' yrs');
+
+      const labels = [];
+      const totalData = [];
+      const principalData = [];
+
+      const monthlyRate = rate / 100 / 12;
+
+      for (let t = 0; t <= years; t++) {
+        labels.push(`Yr ${t}`);
+        const months = t * 12;
+        const principal = initial + (monthly * months);
+
+        let total = 0;
+        if (rate > 0) {
+          total = initial * Math.pow(1 + monthlyRate, months) +
+                  monthly * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate);
+        } else {
+          total = principal;
+        }
+
+        principalData.push(Math.round(principal));
+        totalData.push(Math.round(total));
+      }
+
+      const finalTotal = totalData[totalData.length - 1];
+      const finalPrincipal = principalData[principalData.length - 1];
+      const finalGains = finalTotal - finalPrincipal;
+
+      // Update Summary Cards
+      summaryContributions.textContent = currencyFormatter.format(finalPrincipal);
+      summaryGains.textContent = currencyFormatter.format(finalGains);
+      summaryTotal.textContent = currencyFormatter.format(finalTotal);
+
+      // Update Chart
+      growthChart.data.labels = labels;
+      growthChart.data.datasets[0].data = totalData;
+      growthChart.data.datasets[1].data = principalData;
+      growthChart.update();
+    }
+
+    // Attach Event Listeners
+    [initialInput, monthlyInput, rateInput, yearsInput].forEach(input => {
+      input.addEventListener('input', updateSimulation);
+    });
+
+    // Initial Render
+    updateSimulation();
+  </script>
+</body>
+</html>
